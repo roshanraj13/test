@@ -1,0 +1,44 @@
+{
+  "name": "jai-fitness",
+  "version": "1.0.0",
+  "description": "Jai Fitness - Complete Gym Management System",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build": "electron-builder --win --x64",
+    "build:portable": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.jaifitness.app",
+    "productName": "Jai Fitness",
+    "copyright": "Copyright © 2025 Jai Fitness",
+    "directories": { "output": "dist" },
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Jai Fitness"
+    },
+    "files": ["src/**/*", "assets/**/*", "node_modules/**/*"]
+  },
+  "author": "Jai Fitness",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^32.0.0",
+    "electron-builder": "^24.9.1"
+  },
+  "dependencies": {
+    "lowdb": "^7.0.1",
+    "whatsapp-web.js": "^1.23.0",
+    "qrcode": "^1.5.3"
+  }
+}
