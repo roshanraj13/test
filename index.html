@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:;">
+<title>Jai Fitness</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Hidden audio element for expired-membership alert -->
+<audio id="alertSound" preload="auto"></audio>
+
+<!-- Background gym photo slideshow -->
+<div class="gym-bg-slideshow" id="gymBgSlideshow">
+  <div class="slide active" style="background-image:url('img/gym1.png')"></div>
+  <div class="slide" style="background-image:url('img/gym2.png')"></div>
+  <div class="slide" style="background-image:url('img/gym3.png')"></div>
+  <div class="slide" style="background-image:url('img/gym4.png')"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ PIN LOCK SCREEN -->
+<div id="pinOverlay" class="pin-overlay">
+  <div class="pin-box">
+    <div class="pin-logo"><span class="logo-icon">🏋</span><h2>Jai Fitness</h2><p>Owner Panel</p></div>
+    <p class="pin-subtitle">Enter your 4-digit PIN to access owner features</p>
+    <div class="pin-dots">
+      <span class="dot" id="d0"></span><span class="dot" id="d1"></span>
+      <span class="dot" id="d2"></span><span class="dot" id="d3"></span>
+    </div>
+    <div id="pinError" class="pin-error" style="display:none">❌ Wrong PIN. Try again.</div>
+    <div class="numpad">
+      <button class="num" onclick="numpad(1)">1</button><button class="num" onclick="numpad(2)">2</button><button class="num" onclick="numpad(3)">3</button>
+      <button class="num" onclick="numpad(4)">4</button><button class="num" onclick="numpad(5)">5</button><button class="num" onclick="numpad(6)">6</button>
+      <button class="num" onclick="numpad(7)">7</button><button class="num" onclick="numpad(8)">8</button><button class="num" onclick="numpad(9)">9</button>
+      <button class="num cancel-btn" onclick="cancelPin()">✕</button><button class="num" onclick="numpad(0)">0</button><button class="num del-btn" onclick="delPin()">⌫</button>
+    </div>
+    <p style="font-size:11px;color:#888;margin-top:8px">Default PIN: 1234 &nbsp;(change in Settings)</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ MAIN APP -->
+<div class="app" id="mainApp">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <span class="logo-icon-sm">🏋</span>
+      <div><strong>Jai Fitness</strong><small>Management System</small></div>
+    </div>
+    <nav>
+      <div class="nav-section">Public</div>
+      <div class="nav-item active" data-tab="attend" onclick="navTo('attend',this)">
+        <i class="ic">👁</i> Attendance
+      </div>
+      <div class="nav-section owner-nav" style="display:none">Owner Panel</div>
+      <div class="nav-item locked" data-tab="dash" onclick="navTo('dash',this)" id="nav-dash">
+        <i class="ic">📊</i> Dashboard <span class="lock-ic owner-nav" style="display:none">🔒</span>
+      </div>
+      <div class="nav-item locked" data-tab="members" onclick="navTo('members',this)" id="nav-members">
+        <i class="ic">👥</i> Members <span class="lock-ic owner-nav" style="display:none">🔒</span>
+      </div>
+      <div class="nav-item locked" data-tab="payments" onclick="navTo('payments',this)" id="nav-payments">
+        <i class="ic">💰</i> Payments <span class="lock-ic owner-nav" style="display:none">🔒</span>
+      </div>
+      <div class="nav-item locked" data-tab="logs" onclick="navTo('logs',this)" id="nav-logs">
+        <i class="ic">🕐</i> In/Out Log <span class="lock-ic owner-nav" style="display:none">🔒</span>
+      </div>
+      <div class="nav-item locked" data-tab="reports" onclick="navTo('reports',this)" id="nav-reports">
+        <i class="ic">📄</i> Reports <span class="lock-ic owner-nav" style="display:none">🔒</span>
+      </div>
+      <div class="nav-item locked" data-tab="history" onclick="navTo('history',this)" id="nav-history">
+        <i class="ic">📊</i> Pay History <span class="lock-ic owner-nav" style="display:none">🔒</span>
+      </div>
+      <div class="nav-item locked" data-tab="whatsapp" onclick="navTo('whatsapp',this)" id="nav-whatsapp">
+        <i class="ic">💬</i> WhatsApp <span class="lock-ic owner-nav" style="display:none">🔒</span>
+      </div>
+      <div class="nav-item locked" data-tab="settings" onclick="navTo('settings',this)" id="nav-settings">
+        <i class="ic">⚙️</i> Settings <span class="lock-ic owner-nav" style="display:none">🔒</span>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="owner-btn" id="ownerBtn" onclick="requestOwnerAccess()">🔒 Owner Login</button>
+      <div id="ownerLoggedIn" style="display:none">
+        <div class="owner-badge">✅ Owner Mode</div>
+        <button class="logout-btn" onclick="ownerLogout()">Logout</button>
+      </div>
+      <div class="clock" id="clock"></div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+    <div class="topbar">
+      <h1 id="pageTitle">Attendance</h1>
+      <div class="topbar-right" id="topbarActions"></div>
+    </div>
+
+    <div class="content">
+
+      <!-- ░░░░ ATTENDANCE TAB (PUBLIC) -->
+      <div id="tab-attend" class="tab">
+        <div class="attend-center">
+          <div class="attend-icon">🏋</div>
+          <h2>Mark your attendance</h2>
+          <p>Enter your enrollment number and press Enter, or simply place your finger on the scanner.</p>
+
+          <!-- Fingerprint auto-scan status indicator -->
+          <div id="fingerStatus" class="finger-status-bar">
+            <div class="finger-status-dot" id="fingerDot"></div>
+            <span id="fingerStatusText">Checking fingerprint scanner...</span>
+          </div>
+          <div class="attend-input-row">
+            <input type="text" id="enrollInput" placeholder="Enrollment No. (e.g. JAI001)" maxlength="10" oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')markAttend()">
+            <button class="btn primary" onclick="markAttend()">✔ Mark</button>
+          </div>
+          <button class="finger-btn" onclick="fingerScanAttend()" id="manualFingerBtn" style="display:none">🖐 Manual fingerprint scan</button>
+          <div id="attendResult" class="attend-result" style="display:none">
+            <div class="result-card" id="resultCard">
+              <div class="result-avatar" id="resultAvatar">JF</div>
+              <div class="result-info">
+                <strong id="resultName">Member Name</strong>
+                <span id="resultPlan">Plan · Enrollment</span>
+              </div>
+              <div class="result-time">
+                <span id="resultTime">09:00 AM</span>
+                <small id="resultAction">Checked in</small>
+              </div>
+            </div>
+            <div id="daysLeftBadge" class="days-left-badge" style="display:none"></div>
+            <div id="expiredWarning" class="expired-warning" style="display:none">
+              ⚠️ MEMBERSHIP EXPIRED — Please renew at the front desk
+            </div>
+          </div>
+          <div class="today-log-mini" id="todayLogMini"></div>
+          <div class="attend-photo-strip">
+            <img src="img/gym1.png" alt="Jai Fitness gym floor">
+            <img src="img/gym2.png" alt="Jai Fitness equipment">
+            <img src="img/gym3.png" alt="Jai Fitness training area">
+            <img src="img/gym4.png" alt="Jai Fitness workout space">
+          </div>
+        </div>
+      </div>
+
+      <!-- Motivational Slogan Popup -->
+      <div id="sloganOverlay" class="slogan-overlay" style="display:none" onclick="closeSlogan()">
+        <div class="slogan-box">
+          <div class="slogan-icon">💪</div>
+          <div class="slogan-text" id="sloganText"></div>
+          <div class="slogan-hint">Tap anywhere to dismiss</div>
+        </div>
+      </div>
+
+      <!-- ░░░░ DASHBOARD TAB -->
+      <div id="tab-dash" class="tab hidden">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:8px;gap:8px">
+          <button class="eyeball-btn" id="eyeballBtn" onclick="toggleEyeball()" title="Hide/show numbers">👁 Hide numbers</button>
+        </div>
+        <div class="stats-grid" id="statsGrid"></div>
+
+        <!-- Drill-down modal for dashboard boxes -->
+        <div id="dashModal" class="dash-modal" style="display:none">
+          <div class="dash-modal-box">
+            <div class="dash-modal-header">
+              <h3 id="dashModalTitle" style="font-size:15px;font-weight:500"></h3>
+              <button class="close-btn" onclick="document.getElementById('dashModal').style.display='none'">✕</button>
+            </div>
+            <div class="dash-modal-body" id="dashModalBody"></div>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-card-title">📈 Monthly revenue trend (last 6 months)</div>
+          <div class="revenue-chart-wrap" id="revenueChart"></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-card-title">🔥 Peak hours heatmap (last 30 days — when members check in)</div>
+          <div class="heatmap-wrap"><div class="heatmap-grid" id="heatmapGrid"></div></div>
+          <div class="heatmap-legend">
+            <span>Less busy</span>
+            <span class="heat-legend-box" style="background:#f0efe9"></span>
+            <span class="heat-legend-box" style="background:#FAEEDA"></span>
+            <span class="heat-legend-box" style="background:#f5b896"></span>
+            <span class="heat-legend-box" style="background:#E24B4A"></span>
+            <span>Busiest</span>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div>
+            <div class="section-hd">Recent activity today</div>
+            <div class="card" id="recentActivity"></div>
+          </div>
+          <div>
+            <div class="section-hd">Memberships expiring soon</div>
+            <div class="card" id="expiringList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ░░░░ MEMBERS TAB -->
+      <div id="tab-members" class="tab hidden">
+        <div class="tab-toolbar">
+          <input type="text" id="memberSearch" placeholder="🔍 Search by name, phone, enrollment…" oninput="loadMembers()" style="width:220px">
+          <select id="memberStatusFilter" onchange="loadMembers()" style="padding:7px 10px;border:1px solid var(--border-s);border-radius:var(--radius);font-size:13px;background:var(--surface-1);color:var(--text)">
+            <option value="">All members</option>
+            <option value="active">Active only</option>
+            <option value="inactive">Inactive only</option>
+            <option value="expiring">Expiring soon</option>
+          </select>
+          <div style="display:flex;gap:8px">
+            <button class="btn" onclick="exportMembers()">⬇ Export PDF</button>
+            <button class="btn primary" onclick="showAddMember()">＋ Add member</button>
+          </div>
+        </div>
+        <div class="card" id="membersTable"></div>
+        <!-- Add/Edit Member Modal -->
+        <div id="memberModal" class="modal-overlay" style="display:none">
+          <div class="modal">
+            <div class="modal-header"><h3 id="modalTitle">Add member</h3><button class="close-btn" onclick="closeModal('memberModal')">✕</button></div>
+
+            <!-- Photo section at top of modal -->
+            <div class="photo-section">
+              <div class="photo-preview-wrap">
+                <div id="mPhotoPreview" class="photo-preview">
+                  <span class="photo-placeholder">👤</span>
+                  <span class="photo-placeholder-text">No photo</span>
+                </div>
+                <div class="photo-actions">
+                  <button class="btn" onclick="startWebcam()" id="webcamBtn">📷 Webcam</button>
+                  <label class="btn" style="cursor:pointer">
+                    🖼 Upload
+                    <input type="file" id="mPhotoFile" accept="image/*" style="display:none" onchange="handlePhotoUpload(event)">
+                  </label>
+                  <button class="btn" onclick="clearPhoto()" id="clearPhotoBtn" style="display:none">✕ Clear</button>
+                </div>
+              </div>
+              <!-- Webcam live view -->
+              <div id="webcamSection" style="display:none;flex-direction:column;gap:8px;margin-top:8px">
+                <video id="webcamVideo" autoplay playsinline style="width:180px;height:180px;border-radius:10px;object-fit:cover;border:2px solid var(--border);background:#000"></video>
+                <div style="display:flex;gap:6px">
+                  <button class="btn primary" onclick="captureWebcam()">📸 Capture</button>
+                  <button class="btn" onclick="stopWebcam()">✕ Cancel</button>
+                </div>
+                <canvas id="webcamCanvas" style="display:none"></canvas>
+              </div>
+            </div>
+            <input type="hidden" id="mPhoto">
+
+            <div class="form-grid">
+              <div class="fg"><label>Full name *</label><input id="mName" placeholder="Full name"></div>
+              <div class="fg"><label>Phone *</label><input id="mPhone" placeholder="+91 XXXXX XXXXX"></div>
+              <div class="fg"><label>WhatsApp no.</label><input id="mWA" placeholder="(same as phone if blank)"></div>
+              <div class="fg"><label>Emergency contact</label><input id="mEmergency" placeholder="Name & number"></div>
+              <div class="fg"><label>Plan *</label>
+                <select id="mPlan" onchange="updateFee()">
+                  <option value="Basic - 1 Month|1|800">Basic — 1 Month (₹800)</option>
+                  <option value="Basic - 3 Months|3|2200">Basic — 3 Months (₹2,200)</option>
+                  <option value="Basic - 6 Months|6|4000">Basic — 6 Months (₹4,000)</option>
+                  <option value="Premium - 1 Month|1|1200">Premium — 1 Month (₹1,200)</option>
+                  <option value="Premium - 3 Months|3|3200">Premium — 3 Months (₹3,200)</option>
+                  <option value="Premium - 6 Months|6|5500">Premium — 6 Months (₹5,500)</option>
+                  <option value="Premium - 12 Months|12|9500">Premium — 12 Months (₹9,500)</option>
+                </select>
+              </div>
+              <div class="fg"><label>Fee amount (₹)</label><input id="mFee" type="number" placeholder="0"></div>
+              <div class="fg"><label>Join date *</label><input id="mJoin" type="date"></div>
+              <div class="fg"><label>Expiry date</label><input id="mExpiry" type="date" placeholder="Auto-calculated"></div>
+            </div>
+            <input type="hidden" id="mEnrollment">
+            <div class="finger-enroll-row" id="fingerEnrollRow" style="display:none">
+              <button class="btn" onclick="enrollFingerprint()" id="enrollFingerBtn">🖐 Enroll fingerprint (Mantra MFS100)</button>
+              <span id="fingerEnrollStatus" style="font-size:12px;color:var(--muted)"></span>
+            </div>
+            <div class="modal-footer">
+              <button class="btn" onclick="closeModal('memberModal')">Cancel</button>
+              <button class="btn primary" onclick="saveMember()">Save member</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ░░░░ PAYMENTS TAB -->
+      <div id="tab-payments" class="tab hidden">
+        <div class="tab-toolbar">
+          <input type="text" id="paySearch" placeholder="🔍 Search payments…" oninput="loadPayments()" style="width:180px">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <label style="font-size:12px;color:var(--muted)">From</label>
+            <input type="date" id="payFromDate" onchange="loadPayments()" style="padding:6px 8px;border:1px solid var(--border-s);border-radius:6px;font-size:12px;background:var(--surface-1)">
+            <label style="font-size:12px;color:var(--muted)">To</label>
+            <input type="date" id="payToDate" onchange="loadPayments()" style="padding:6px 8px;border:1px solid var(--border-s);border-radius:6px;font-size:12px;background:var(--surface-1)">
+            <button class="sort-btn" id="paySortBtn" onclick="togglePaySort()">Date</button>
+            <button class="btn" onclick="clearPayFilters()">✕ Clear</button>
+            <button class="btn" onclick="exportPayments()">⬇ Export PDF</button>
+            <button class="btn primary" onclick="showAddPayment()">＋ Record payment</button>
+          </div>
+        </div>
+        <div class="stats-grid" id="payStats" style="margin-bottom:16px"></div>
+        <div class="card" id="paymentsTable"></div>
+        <!-- Payment Modal -->
+        <div id="payModal" class="modal-overlay" style="display:none">
+          <div class="modal">
+            <div class="modal-header"><h3>Record payment</h3><button class="close-btn" onclick="closeModal('payModal')">✕</button></div>
+            <div class="form-grid">
+              <div class="fg"><label>Enrollment No *</label><input id="pEnroll" placeholder="JAI001" oninput="this.value=this.value.toUpperCase()" onchange="prefillPayment()"></div>
+              <div class="fg"><label>Member name</label><input id="pName" placeholder="Auto-filled"></div>
+              <div class="fg"><label>Plan</label><input id="pPlan" placeholder="Auto-filled"></div>
+              <div class="fg"><label>Amount (₹) *</label><input id="pAmount" type="number" placeholder="0"></div>
+              <div class="fg"><label>Payment mode</label>
+                <select id="pMode">
+                  <option>Cash</option><option>UPI</option><option>Card</option><option>Bank Transfer</option><option>Cheque</option>
+                </select>
+              </div>
+              <div class="fg"><label>Payment date</label><input id="pDate" type="date"></div>
+              <div class="fg" style="grid-column:1/-1"><label>Notes</label><input id="pNotes" placeholder="Optional notes"></div>
+            </div>
+            <div class="modal-footer">
+              <button class="btn" onclick="closeModal('payModal')">Cancel</button>
+              <button class="btn primary" onclick="savePayment()">Save & print receipt</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ░░░░ IN/OUT LOG TAB -->
+      <div id="tab-logs" class="tab hidden">
+        <div class="tab-toolbar">
+          <span style="font-size:13px;color:var(--muted)">Today's log — <span id="logDateLabel"></span></span>
+          <button class="btn" onclick="exportLogs()">⬇ Export PDF</button>
+        </div>
+        <div class="card" id="logsTable"></div>
+
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;margin-top:20px">
+          <div class="section-hd" style="margin:0">⚠️ Expired membership access attempts today</div>
+        </div>
+        <div class="card" id="expiredTable"></div>
+      </div>
+
+      <!-- ░░░░ REPORTS TAB -->
+      <div id="tab-reports" class="tab hidden">
+        <div class="reports-grid">
+          <div class="report-card" onclick="exportMembers()">
+            <div class="rc-icon">👥</div>
+            <strong>Member register</strong>
+            <p>Full list of all members with status, plan and contact details</p>
+            <button class="btn primary">⬇ Export PDF</button>
+          </div>
+          <div class="report-card" onclick="exportPayments()">
+            <div class="rc-icon">💰</div>
+            <strong>Payment report</strong>
+            <p>All transactions with totals, modes and receipt numbers</p>
+            <button class="btn primary">⬇ Export PDF</button>
+          </div>
+          <div class="report-card" onclick="exportAttendance()">
+            <div class="rc-icon">📋</div>
+            <strong>Attendance report</strong>
+            <p>In/out log for selected date range</p>
+            <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
+              <input type="date" id="rptFrom" style="flex:1;padding:6px;border:1px solid var(--border);border-radius:6px;font-size:12px">
+              <input type="date" id="rptTo" style="flex:1;padding:6px;border:1px solid var(--border);border-radius:6px;font-size:12px">
+            </div>
+            <button class="btn primary">⬇ Export PDF</button>
+          </div>
+          <div class="report-card" onclick="exportExpiring()">
+            <div class="rc-icon">⏰</div>
+            <strong>Expiring memberships</strong>
+            <p>Members whose memberships expire in the next 30 days</p>
+            <button class="btn primary">⬇ Export PDF</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ░░░░ PAYMENT HISTORY & CONSISTENCY TAB -->
+      <div id="tab-history" class="tab hidden">
+        <div class="tab-toolbar">
+          <input type="text" id="historySearch" placeholder="🔍 Search member..." oninput="loadPaymentHistory()" style="width:240px">
+          <div style="display:flex;gap:8px;align-items:center">
+            <span style="font-size:12px;color:var(--muted)">Sorted by consistency (most irregular first)</span>
+            <button class="btn" onclick="exportConsistencyReport()">⬇ Export PDF</button>
+          </div>
+        </div>
+
+        <!-- Summary stats -->
+        <div class="stats-grid" id="historyStats" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px"></div>
+
+        <!-- Consistency table -->
+        <div class="card" id="consistencyTable"></div>
+
+        <!-- Member detail drill-down -->
+        <div id="memberHistoryDetail" style="display:none">
+          <div style="display:flex;align-items:center;gap:10px;margin:16px 0 10px">
+            <button class="btn" onclick="document.getElementById('memberHistoryDetail').style.display='none';document.getElementById('consistencyTable').style.display='block'">← Back</button>
+            <div class="section-hd" style="margin:0" id="memberHistoryTitle">Payment history</div>
+          </div>
+          <div class="stats-grid" id="memberHistoryStats" style="grid-template-columns:repeat(4,1fr);margin-bottom:12px"></div>
+          <div class="card" id="memberHistoryTimeline"></div>
+          <div id="memberHistoryGaps" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+      <!-- ░░░░ WHATSAPP TAB -->
+      <div id="tab-whatsapp" class="tab hidden">
+
+        <!-- Connection card -->
+        <div class="wa-connect-card" id="waConnectCard">
+          <div class="wa-connect-left">
+            <div class="wa-status-row">
+              <div class="wa-status-dot" id="waStatusDot"></div>
+              <span id="waStatusText">Not connected</span>
+            </div>
+            <p id="waStatusDesc" style="font-size:12px;color:var(--muted);margin-top:4px;max-width:360px">Connect your WhatsApp once to send bulk messages directly — no browser, no manual clicking.</p>
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button class="btn primary" id="waConnectBtn" onclick="waConnect()">📱 Connect WhatsApp</button>
+              <button class="btn" id="waDisconnectBtn" style="display:none" onclick="waDisconnectNow()">Disconnect</button>
+            </div>
+          </div>
+          <!-- QR code area -->
+          <div id="waQRArea" style="display:none;flex-direction:column;align-items:center;gap:8px">
+            <div style="font-size:12px;font-weight:500;color:var(--text-secondary)">Scan with WhatsApp on your phone</div>
+            <img id="waQRImg" src="" alt="QR Code" style="width:200px;height:200px;border-radius:10px;border:2px solid var(--border)">
+            <div style="font-size:11px;color:var(--muted);text-align:center">Phone → WhatsApp → ⋮ → Linked devices → Link a device</div>
+          </div>
+        </div>
+
+        <!-- Bulk send progress bar -->
+        <div id="waBulkProgress" style="display:none;margin-bottom:14px">
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px">
+            <span id="waBulkProgressText">Sending...</span>
+            <span id="waBulkProgressCount"></span>
+          </div>
+          <div style="height:8px;background:var(--border);border-radius:4px;overflow:hidden">
+            <div id="waBulkProgressBar" style="height:100%;background:#1D9E75;border-radius:4px;width:0%;transition:width .3s"></div>
+          </div>
+          <div id="waBulkResultLog" style="max-height:100px;overflow-y:auto;margin-top:8px;font-size:11px;color:var(--muted)"></div>
+        </div>
+
+        <!-- Expiring members -->
+        <div class="section-hd">Renewal reminder template</div>
+        <div class="card" style="padding:14px;margin-bottom:12px">
+          <textarea id="waTpl" rows="2" style="width:100%;border:1px solid var(--border);border-radius:6px;padding:10px;font-size:13px;resize:none;background:var(--surface-1);color:var(--text)">Hi {name}! 👋 Your Jai Fitness membership expires on {expiry}. Renew now to keep your fitness journey going! 💪</textarea>
+          <p style="font-size:11px;color:var(--muted);margin-top:5px">Variables: {name} {expiry} {phone} {plan} {enrollment}</p>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+          <div class="section-hd" style="margin:0">🟡 Expiring within 30 days</div>
+          <button class="btn success" onclick="sendBulkWA('expiring')" id="waBulkExpiringBtn">💬 Send to all expiring (1 click)</button>
+        </div>
+        <div class="card" id="waTable"></div>
+
+        <!-- Expired members -->
+        <div style="margin-top:20px"></div>
+        <div class="section-hd">Expired membership template</div>
+        <div class="card" style="padding:14px;margin-bottom:12px">
+          <textarea id="waExpiredTpl" rows="2" style="width:100%;border:1px solid var(--border);border-radius:6px;padding:10px;font-size:13px;resize:none;background:var(--surface-1);color:var(--text)">Hi {name}! 👋 Your Jai Fitness membership expired on {expiry}. We miss you! Come back and renew today. 💪</textarea>
+          <p style="font-size:11px;color:var(--muted);margin-top:5px">Variables: {name} {expiry} {phone} {plan} {enrollment}</p>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+          <div class="section-hd" style="margin:0">🔴 Expired memberships</div>
+          <button class="btn primary" onclick="sendBulkWA('expired')" id="waBulkExpiredBtn">💬 Send to all expired (1 click)</button>
+        </div>
+        <div class="card" id="waExpiredTable"></div>
+      </div>
+
+      <!-- ░░░░ SETTINGS TAB -->
+      <div id="tab-settings" class="tab hidden">
+        <div class="settings-grid">
+          <div class="card" style="padding:20px">
+            <h3 style="margin-bottom:16px;font-size:15px">Gym information</h3>
+            <div class="form-grid">
+              <div class="fg" style="grid-column:1/-1"><label>Gym name</label><input id="sGymName" placeholder="Jai Fitness"></div>
+              <div class="fg" style="grid-column:1/-1"><label>Owner WhatsApp number (receives fee payment alerts)</label><input id="sPhone" placeholder="+91 XXXXX XXXXX"></div>
+              <div class="fg" style="grid-column:1/-1"><label>Address</label><input id="sAddress" placeholder="Gym address"></div>
+            </div>
+            <button class="btn primary" style="margin-top:12px" onclick="saveGymSettings()">Save changes</button>
+          </div>
+          <div class="card" style="padding:20px">
+            <h3 style="margin-bottom:16px;font-size:15px">Change owner PIN</h3>
+            <div class="form-grid">
+              <div class="fg"><label>Current PIN</label><input id="sCurPin" type="password" maxlength="4" placeholder="••••"></div>
+              <div class="fg"><label>New PIN (4 digits)</label><input id="sNewPin" type="password" maxlength="4" placeholder="••••"></div>
+              <div class="fg"><label>Confirm new PIN</label><input id="sConfPin" type="password" maxlength="4" placeholder="••••"></div>
+            </div>
+            <button class="btn primary" style="margin-top:12px" onclick="changePin()">Update PIN</button>
+            <p id="pinMsg" style="font-size:12px;margin-top:8px"></p>
+          </div>
+          <div class="card" style="padding:20px">
+            <h3 style="margin-bottom:8px;font-size:15px">Fee plans</h3>
+            <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Edit the amounts shown in the member add/edit form dropdown.</p>
+            <div id="feePlansList"></div>
+          </div>
+          <div class="card" style="padding:20px">
+            <h3 style="margin-bottom:8px;font-size:15px">Data & backup</h3>
+            <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Your data is stored locally on this computer.</p>
+            <button class="btn" onclick="window.api.getAppPath().then(p=>showToast('Data folder: '+p,'info'))">📁 Open data folder</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+    <div class="app-watermark">CC Power Powered by Roshan Enterprises © 2026 All Rights Reserved.</div>
+  </main>
+</div><!-- /app -->
+
+<!-- TOAST -->
+<div id="toast" class="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
